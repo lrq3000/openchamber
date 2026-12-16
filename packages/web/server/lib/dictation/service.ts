@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { DictationWorkerClient, WorkerBackedTranscriptionSession } from './local/worker-client.js';
 import { OpenAICompatibleTranscriptionSession } from './openai-compatible-session.js';
+import { PendingTranscriptionSession } from './pending-session.js';
 import {
   DEFAULT_LOCAL_STT_MODEL,
   DEFAULT_LOCAL_TTS_MODEL,
@@ -211,9 +212,15 @@ export function createDictationService({ modelsDir }: { modelsDir: string }) {
         };
       }
     };
-    const result = await connect(modelDir);
-    const currentDir = result.session ? null : await installedLocalSttModelDir(modelsDir, modelId);
-    return currentDir && currentDir !== modelDir ? connect(currentDir) : result;
+    return {
+      session: new PendingTranscriptionSession({
+        connect: async () => {
+          const result = await connect(modelDir);
+          const currentDir = result.session ? null : await installedLocalSttModelDir(modelsDir, modelId);
+          return currentDir && currentDir !== modelDir ? connect(currentDir) : result;
+        },
+      }),
+    };
   };
 
   const getStatus = async (options: DictationStatusOptions = {}) => {
