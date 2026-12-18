@@ -8,6 +8,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { replaceGlobalSessionStatusById, setSessionParentResolver } from '@/sync/global-session-status';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useKeepScreenAwake } from './useKeepScreenAwake';
+import { useScreenWakeLock } from './useScreenWakeLock';
 
 type FakeSentinel = { released: boolean; release: () => Promise<void> };
 
@@ -16,12 +17,14 @@ let root: Root | null = null;
 let visibility: DocumentVisibilityState = 'visible';
 let sentinels: FakeSentinel[] = [];
 
-const Probe: React.FC<{ connected: boolean }> = ({ connected }) => {
+const Probe: React.FC<{ connected: boolean; recording?: boolean }> = ({ connected, recording = false }) => {
   useKeepScreenAwake(connected);
+  useScreenWakeLock(recording);
   return null;
 };
 
 const render = (connected: boolean) => act(async () => root?.render(<Probe connected={connected} />));
+const renderRecording = (connected: boolean, recording: boolean) => act(async () => root?.render(<Probe connected={connected} recording={recording} />));
 
 const held = () => sentinels.filter((sentinel) => !sentinel.released).length;
 const settle = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0); }); });
@@ -153,4 +156,33 @@ test('the lock the system dropped in the background is asked for again on return
   await settle();
   expect(held()).toBe(1);
   expect(sentinels).toHaveLength(2);
+});
+
+test('a recording holds the screen with Keep screen awake Off and releases it when recording ends', async () => {
+  await renderRecording(true, true);
+  await settle();
+  expect(held()).toBe(1);
+
+  await renderRecording(true, false);
+  await settle();
+  expect(held()).toBe(0);
+});
+
+test('ending a recording keeps the screen held while Always remains on', async () => {
+  await setMode('always');
+  await settle();
+  expect(held()).toBe(1);
+
+  await renderRecording(true, true);
+  await settle();
+  expect(held()).toBe(1);
+  expect(sentinels).toHaveLength(1);
+
+  await renderRecording(true, false);
+  await settle();
+  expect(held()).toBe(1);
+
+  await setMode('off');
+  await settle();
+  expect(held()).toBe(0);
 });

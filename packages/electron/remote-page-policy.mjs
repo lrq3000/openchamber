@@ -27,6 +27,7 @@ export const COMMANDS_SAFE_FOR_REMOTE = new Set([
   'desktop_take_context_window_restore',
   'desktop_set_window_title',
   'desktop_set_window_theme',
+  'desktop_set_screen_wake_lock',
   'desktop_set_close_tab_target',
   'desktop_set_unsaved_page_guard',
   'desktop_focus_window',

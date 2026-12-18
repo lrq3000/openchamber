@@ -186,3 +186,32 @@ test('a microphone granted after unmount is released and starts no timer or stre
     expect(restartStream).not.toHaveBeenCalled();
     expect(errors).toEqual([]);
 });
+
+test('recording holds the screen awake until it is cancelled', async () => {
+    const sentinels: Array<{ released: boolean; release: () => Promise<void> }> = [];
+    Object.defineProperty(dom.document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    Object.defineProperty(globalThis.navigator, 'wakeLock', {
+        configurable: true,
+        value: {
+            request: async () => {
+                const sentinel = { released: false, release: async () => { sentinel.released = true; } };
+                sentinels.push(sentinel);
+                return sentinel;
+            },
+        },
+    });
+    const started = startWhilePromptOpen();
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(dictation.status).toBe('recording');
+    expect(sentinels.filter((sentinel) => !sentinel.released)).toHaveLength(1);
+
+    await act(async () => { await dictation.cancelDictation(); });
+    expect(dictation.status).toBe('idle');
+    expect(sentinels.filter((sentinel) => !sentinel.released)).toHaveLength(0);
+
+    await act(async () => {
+        prompts[0].grant();
+        await started;
+    });
+    Reflect.deleteProperty(globalThis.navigator, 'wakeLock');
+});

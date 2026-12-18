@@ -4,6 +4,7 @@ import { useDictationAudioSource } from '@/lib/dictation/use-dictation-audio-sou
 import { Conversation, prefersConversation, rememberConversation, type Phase } from '@/lib/voice/conversation';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useDurationTickerNow } from './useDurationTicker';
+import { useScreenWakeLock } from './useScreenWakeLock';
 import type { LatestReply, LatestReplyRecord } from '@/lib/messages/latestReply';
 import { flattenAssistantTextParts } from '@/lib/messages/messageText';
 import { useSessionPartsForMessages } from '@/sync/sync-context';
@@ -19,6 +20,7 @@ export function useConversation(allowed: boolean) {
         onError: () => ref.current?.pause(true),
     });
     const running = phase !== null && phase !== 'paused' && phase !== 'failed';
+    useScreenWakeLock(running);
     const now = useDurationTickerNow(running);
     const duration = Math.max(0, Math.floor((now - (ref.current?.startedAt ?? now)) / 1000));
     const start = React.useCallback((takeRecording?: UseDictationResult['takeRecording']) => {

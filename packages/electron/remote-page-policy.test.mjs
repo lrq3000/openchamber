@@ -53,6 +53,10 @@ describe('COMMANDS_SAFE_FOR_REMOTE', () => {
     expect(COMMANDS_SAFE_FOR_REMOTE.has('desktop_get_current_window_state')).toBe(true);
   });
 
+  test('lets a remote-served app page hold the display awake while it records', () => {
+    expect(COMMANDS_SAFE_FOR_REMOTE.has('desktop_set_screen_wake_lock')).toBe(true);
+  });
+
   test('lets a remote page move the tray to its language but not the native menus', () => {
     expect(COMMANDS_SAFE_FOR_REMOTE.has('desktop_set_tray_locale')).toBe(true);
     expect(COMMANDS_SAFE_FOR_REMOTE.has('desktop_set_locale')).toBe(false);

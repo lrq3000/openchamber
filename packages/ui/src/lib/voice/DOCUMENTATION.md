@@ -6,7 +6,7 @@
 
 ## Invariants
 
-- Conversation capture starts with a user gesture. Switching from dictation hands off the pending audio and, on the web, the active microphone stream. Browser visibility loss releases the microphone. A native conversation uses the `VoiceConversation` plugin, which owns audio focus and the lock screen exit.
+- Conversation capture starts with a user gesture. Switching from dictation hands off the pending audio and, on the web, the active microphone stream. Browser visibility loss releases the microphone. A native conversation uses the `VoiceConversation` plugin, which owns audio focus and the lock screen exit. A running conversation holds the display awake through `useScreenWakeLock` until pause, failure or end.
 - The worker reads 32 ms frames. Keep 448 ms of lead-in, require three consecutive speech frames, and wait for three seconds of quiet after the last speech frame. Speech cancels playback and any prepared sentence without aborting agent work. The echo check compares the transcript to the interrupted or recently played sentence.
 - Each uninterrupted capture has its own generation. Pause and End cancel outstanding transcription and playback, and invalidate pending sends. The five-minute utterance limit and four-turn queue bound memory. A failure releases capture and requires an explicit restart.
 

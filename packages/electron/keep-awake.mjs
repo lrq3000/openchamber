@@ -1,6 +1,7 @@
 import { spawn as spawnProcess } from 'node:child_process';
 import { get } from 'node:http';
 import path from 'node:path';
+import { createScreenWakeLock, setWebContentsScreenWakeLock } from './screen-wake-lock.mjs';
 
 const modes = new Set(['off', 'working', 'plugged', 'working-or-plugged', 'always']);
 const IDLE_RELEASE_MS = 5_000;
@@ -60,7 +61,8 @@ export function watchLocalWork(readUrl, readToken, report, getRequest = get) {
   };
 }
 
-export function createKeepAwake({ blocker, power, watch, save, platform = process.platform }) {
+export function createKeepAwake({ blocker, screenBlocker = blocker, power, watch, save, platform = process.platform }) {
+  const screenWakeLock = createScreenWakeLock({ blocker: screenBlocker });
   const supportsPowerSource = platform === 'darwin' || platform === 'win32';
   const available = (value) => modes.has(value) && (supportsPowerSource || (value !== 'plugged' && value !== 'working-or-plugged'));
   let mode = 'off';
@@ -143,6 +145,9 @@ export function createKeepAwake({ blocker, power, watch, save, platform = proces
         : settings.desktopKeepAwakeEnabled === true ? 'always' : 'off');
     },
     status,
+    setScreenWakeLock(contents, enabled) {
+      return setWebContentsScreenWakeLock(screenWakeLock, contents, enabled);
+    },
     async set(next) {
       if (!available(next)) throw new Error('Invalid keep-awake mode');
       await save((settings) => {
@@ -155,6 +160,7 @@ export function createKeepAwake({ blocker, power, watch, save, platform = proces
     dispose() {
       if (disposed) return;
       disposed = true;
+      screenWakeLock.dispose();
       power.off('on-ac', apply);
       power.off('on-battery', apply);
       power.off('resume', resume);

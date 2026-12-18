@@ -346,7 +346,7 @@ const state = {
 
 const keepAwake = createKeepAwake({
   blocker: process.platform === 'win32' ? createWindowsStayAwake({ log }) : powerSaveBlocker,
-  power: powerMonitor,
+  power: powerMonitor, screenBlocker: powerSaveBlocker,
   watch: (report) => watchLocalWork(() => state.sidecarUrl, readDesktopLocalClientToken, report),
   save: (mutate) => mutateSettingsRoot(mutate),
 });
@@ -3528,9 +3528,9 @@ const handleInvoke = async (browserWindow, command, args = {}, senderWebContents
       return keepAwake.status();
     }
 
-    case 'desktop_set_keep_awake': {
-      return keepAwake.set(args.mode);
-    }
+    case 'desktop_set_keep_awake': return keepAwake.set(args.mode);
+    case 'desktop_set_screen_wake_lock':
+      return senderWebContents ? keepAwake.setScreenWakeLock(senderWebContents, args?.enabled === true) : { active: false };
 
     case 'desktop_get_mini_chat_global_shortcut': {
       return readDesktopMiniChatGlobalShortcutStatus();

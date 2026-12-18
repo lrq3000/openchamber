@@ -6,6 +6,7 @@ import { DictationStreamSender } from '@/lib/dictation/dictation-stream-sender';
 import { useDictationAudioSource, type DictationLevelListener } from '@/lib/dictation/use-dictation-audio-source';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { readTranscriptionPrompt } from '@/stores/useTranscriptionPromptStore';
+import { useScreenWakeLock } from './useScreenWakeLock';
 
 export type DictationStatus = 'idle' | 'recording' | 'uploading' | 'failed';
 
@@ -80,6 +81,7 @@ export function useDictation(options: UseDictationOptions = {}, client: Dictatio
     const [duration, setDuration] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [errorReason, setErrorReason] = useState<string | null>(null);
+    useScreenWakeLock(status === 'recording');
 
     const statusRef = useRef(status);
     useEffect(() => {
