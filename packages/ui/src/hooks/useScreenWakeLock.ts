@@ -40,12 +40,13 @@ const releaseBrowserWakeLock = (): void => {
 
 const requestBrowserWakeLock = (): void => {
   if (!wantsAwake() || browserRequesting) return;
-  if (document.visibilityState !== 'visible') return;
+  if (globalThis.document?.visibilityState !== 'visible') return;
   if (browserSentinel && !browserSentinel.released) return;
-  if (!('wakeLock' in navigator) || !navigator.wakeLock) return;
+  const wakeLock = globalThis.navigator?.wakeLock;
+  if (!wakeLock) return;
   browserRequesting = true;
   const attempt = ++browserAttempt;
-  void navigator.wakeLock.request('screen').then((next) => {
+  void wakeLock.request('screen').then((next) => {
     if (attempt !== browserAttempt || !wantsAwake()) void next.release().catch(() => undefined);
     else browserSentinel = next;
   }).catch(() => undefined).finally(() => {
@@ -58,16 +59,18 @@ const handleVisibilityChange = (): void => {
 };
 
 const syncBrowserWakeLock = (wanted: boolean): void => {
+  const currentDocument = globalThis.document;
   if (wanted) {
+    if (!currentDocument) return;
     if (!visibilityListening) {
-      document.addEventListener('visibilitychange', handleVisibilityChange);
+      currentDocument.addEventListener('visibilitychange', handleVisibilityChange);
       visibilityListening = true;
     }
     void requestBrowserWakeLock();
     return;
   }
   if (visibilityListening) {
-    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    currentDocument?.removeEventListener('visibilitychange', handleVisibilityChange);
     visibilityListening = false;
   }
   releaseBrowserWakeLock();
